@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5f3">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Esmeeting Quiz</title>
+  <link rel="icon" type="image/png" href="./brand/esmeeting.png">
+  <link rel="stylesheet" href="./quiz.css">
+  <script src="./quiz.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#pantalla">Ir al contenido</a>
+  <header class="top">
+    <div class="frame nav">
+      <a href="./" class="brand" aria-label="Inicio de Esmeeting Quiz"><img class="brand-logo" src="./brand/esmeeting.png" alt="" width="360" height="139"><span class="brand-sep"></span><span class="brand-name">Quiz</span></a>
+      <button class="outline nav-control" id="logout" type="button" hidden>Cerrar acceso</button>
+    </div>
+  </header>
+  <main class="frame main" id="pantalla" tabindex="-1">
+    <section class="entry" id="entry">
+      <div class="entry-copy">
+        <p class="eyebrow"><span class="dot"></span> Concurso en pantalla</p>
+        <h1>Entra en<br>la partida.</h1>
+        <p class="lede">Introduce la clave numérica de Esmeeting para preparar el concurso.</p>
+        <form class="join-form" id="access" method="post">
+          <label for="pin">Clave de acceso</label>
+          <input id="pin" inputmode="numeric" type="password" autocomplete="off" pattern="[0-9]{6}" maxlength="6" title="Clave de seis cifras" required>
+          <button class="primary full" type="submit">Abrir el concurso <span aria-hidden="true">→</span></button>
+          <p id="access-error" role="alert" class="alert" hidden></p>
+        </form>
+      </div>
+      <div class="hero-panel" aria-hidden="true">
+        <div class="card-stage">
+          <div class="orbit"></div>
+          <div class="tile tile-1"><i></i><b></b></div>
+          <div class="tile tile-2"><i></i><b></b></div>
+          <div class="tile tile-3"><i></i><b></b></div>
+          <div class="tile tile-4"><i></i><b></b></div>
+        </div>
+      </div>
+    </section>
+    <section id="screen" hidden></section>
+    <noscript><p class="alert">Activa JavaScript en el navegador para abrir el concurso.</p></noscript>
+  </main>
+  <footer class="frame foot"><span>Esmeeting Quiz</span><span>Dirige el concurso desde una pantalla compartida.</span></footer>
+</body>
+</html>
