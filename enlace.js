@@ -57,7 +57,7 @@ function localDescription(sdp) {
 
 export async function pack(description, id, pin = undefined, room = undefined) {
   const sdp = localDescription(description.sdp);
-  if (!/^a=candidate:/m.test(sdp)) throw new Error('No hay una dirección local para enlazar equipos.');
+  if (!/^a=candidate:/m.test(sdp)) throw new Error('No hay una dirección local para conectar los dispositivos.');
   const stream = new Blob([JSON.stringify({ id, pin, room, sdp })]).stream();
   const bytes = await readBounded(stream.pipeThrough(new CompressionStream('deflate')), maxLink);
   const code = encode(bytes);

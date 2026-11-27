@@ -15,14 +15,14 @@ export class Room {
     ensure(pin === d.pin && Date.now() < d.expires, 'El PIN no corresponde a esta partida.');
     ensure(typeof id === 'string' && /^[A-Za-z0-9_-]{24}$/.test(id), 'Vuelve a escanear el QR.');
     const nick = typeof name === 'string' ? name.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().replace(/\s+/g, ' ') : '';
-    ensure(nick.length >= 2 && nick.length <= 28, 'Escribe un nombre de equipo de 2 a 28 caracteres.');
+    ensure(nick.length >= 2 && nick.length <= 28, 'Escribe un nombre de entre 2 y 28 caracteres.');
     const saved = d.teams[id];
     if (saved) {
-      ensure(saved.nick === nick, 'Entra con el mismo nombre de equipo que usaste al principio.');
+      ensure(saved.nick === nick, 'Entra con el mismo nombre que usaste al principio.');
       return;
     }
-    ensure(d.phase === 'lobby', 'La partida ya ha empezado. Puedes recuperar un equipo que ya se hubiera enlazado.');
-    ensure(Object.keys(d.teams).length < 20, 'La sala admite 20 equipos.');
+    ensure(d.phase === 'lobby', 'La partida ya ha empezado. Si ya estabas en la sala, vuelve con el mismo móvil y nombre.');
+    ensure(Object.keys(d.teams).length < 20, 'La sala admite 20 participantes.');
     ensure(!Object.values(d.teams).some(team => team.nick.toLocaleLowerCase('es') === nick.toLocaleLowerCase('es')), 'Elige otro nombre: ese ya está en uso.');
     d.teams[id] = { nick, score: 0 };
     this.touch();
@@ -34,7 +34,7 @@ export class Room {
     const d = this.data;
     const next = d.index + 1;
     ensure((d.phase === 'lobby' || d.phase === 'scores') && next < d.deck.questions.length, 'No hay otra pregunta disponible.');
-    ensure(Object.keys(d.teams).length, 'Vincula al menos un equipo.');
+    ensure(Object.keys(d.teams).length, 'Añade al menos una persona.');
     d.phase = 'question';
     d.index = next;
     d.votes = {};
@@ -46,7 +46,7 @@ export class Room {
 
   vote(id, number, option) {
     const d = this.data;
-    ensure(d.teams[id], 'Vuelve a enlazar tu equipo.');
+    ensure(d.teams[id], 'Vuelve a conectar tu móvil.');
     ensure(number === d.index + 1, 'Esa pregunta ya se cerró.');
     if (d.votes[id] !== undefined) {
       ensure(d.votes[id] === option, 'Ya has respondido.');

@@ -1,6 +1,6 @@
 import { eventEditor, example, exportEvent, importEvent, listEvents } from './eventos.js';
-import { Room } from './motor.js?v=2';
-import { collect, newConnection, pack, randomId, randomPin, unpack } from './enlace.js';
+import { Room } from './motor.js?v=3';
+import { collect, newConnection, pack, randomId, randomPin, unpack } from './enlace.js?v=2';
 
 const get = selector => document.querySelector(selector);
 const output = get('#screen');
@@ -106,10 +106,10 @@ async function openOrganization() {
     courseKey = undefined;
     courseLoading = true;
     try {
-      const { installCepCourse } = await import('./preparar-curso-cep.js');
+      const { installCepCourse } = await import('./preparar-curso-cep.js?v=3');
       preferred = await installCepCourse(key);
     } catch {
-      loadError = 'No se pudo cargar el curso del CEP. Abre de nuevo el enlace privado de Teams.';
+      loadError = 'No se pudo cargar el curso del CEP. Abre de nuevo el enlace de Organización del manual.';
     } finally {
       courseLoading = false;
     }
@@ -167,10 +167,10 @@ function showSetup(preferred) {
   const file = node('input', { type: 'file', id: 'question-file', accept: '.json,application/json' });
   const time = node('select', { id: 'clock-picker' },
     node('option', { value: '0' }, 'Sin límite'),
-    node('option', { value: '90', selected: '' }, '1 min 30 s'),
+    node('option', { value: '90' }, '1 min 30 s'),
     node('option', { value: '120' }, '2 minutos'),
     node('option', { value: '180' }, '3 minutos'),
-    node('option', { value: 'bank' }, 'El tiempo del cuestionario'));
+    node('option', { value: 'bank', selected: '' }, 'Tiempo de cada pregunta'));
   const submit = node('button', { type: 'submit', class: 'primary full' }, 'Abrir sala');
   const chosen = () => catalog.find(event => event.id === eventChoice.value);
   const editor = event => {
@@ -223,7 +223,7 @@ function showSetup(preferred) {
     event.preventDefault();
     if (submit.disabled) return;
     if (!window.RTCPeerConnection || !window.CompressionStream) {
-      notify('Este navegador no puede enlazar equipos. Abre el concurso en un navegador actualizado.');
+      notify('Este navegador no admite la conexión con los móviles. Abre el concurso en un navegador actualizado.');
       return;
     }
     notify();
@@ -406,7 +406,7 @@ function setupPeer(link) {
   };
   link.connection.onconnectionstatechange = () => {
     if (link.connection.connectionState === 'failed' && pending === link) {
-      link.onProblem?.('No se alcanzó el equipo. Comprueba que ambos están en la misma Wi-Fi y permite el acceso a la red local.');
+      link.onProblem?.('No se pudo conectar el móvil. Comprueba que los dos dispositivos están en la misma Wi-Fi y permite el acceso a la red local.');
     }
   };
 }
@@ -423,7 +423,7 @@ async function startPair() {
     pending = link;
     link.timeout = setTimeout(() => { if (pending === link) pair.close(); }, inviteLifetime);
     setupPeer(link);
-    setPair('Vincular equipo', status('Preparando el QR…'));
+    setPair('Añadir participante', status('Preparando el QR…'));
     const description = await collect(connection, await connection.createOffer());
     const code = await pack(description, link.id, room.data.pin, room.data.id);
     if (pending !== link || before !== room) return;
@@ -442,7 +442,7 @@ async function startPair() {
         const reply = await unpack(combined, 'answer');
         if (reply.id !== link.id) throw new Error('Este código corresponde a otra invitación.');
         await connection.setRemoteDescription(reply.description);
-        feedback.textContent = 'Conectando con el equipo…';
+        feedback.textContent = 'Conectando el móvil…';
       } catch (error) {
         link.receiving = false;
         feedback.textContent = error.message;
@@ -461,11 +461,11 @@ async function startPair() {
     });
     const read = button('Escanear QR del móvil', () => scanIn(video, accept,
       text => { feedback.textContent = text; }, 'user'), 'primary', { id: 'scan-return' });
-    setPair('Vincular equipo', node('div', { class: 'pair-grid' },
-      node('div', { class: 'stack' }, node('h3', {}, '1. Escanea en el móvil'), status('El equipo introduce el PIN que aparece en la sala.'),
-        getQr(invitation.href, 'Invitación para un equipo'), node('a', { id: 'invitation-link', href: invitation.href, class: 'action-link outline', target: '_blank', rel: 'noopener noreferrer' }, 'Abrir invitación'),
+    setPair('Añadir participante', node('div', { class: 'pair-grid' },
+      node('div', { class: 'stack' }, node('h3', {}, '1. Muestra la invitación a una persona'), status('La persona escanea la invitación y escribe el PIN y su nombre.'),
+        getQr(invitation.href, 'QR de invitación para una persona'), node('a', { id: 'invitation-link', href: invitation.href, class: 'action-link outline', target: '_blank', rel: 'noopener noreferrer' }, 'Abrir invitación'),
         button('Copiar enlace', () => copy(invitation.href, clipboard), 'outline'), clipboard),
-      node('div', { class: 'stack' }, node('h3', {}, '2. Lee el QR del móvil'), read, video,
+      node('div', { class: 'stack' }, node('h3', {}, '2. Escanea el QR de su móvil'), read, video,
         node('details', {}, node('summary', {}, 'Usar una imagen o pegar código'),
           labelled('Imagen del QR', picture), labelled('Código de respuesta', answer),
           button('Conectar', () => accept(answer.value), 'outline')),
@@ -485,7 +485,7 @@ async function acceptInvite(code) {
     invite = decoded;
     const previous = identityFor(invite.room);
     get('#team').value = previous?.name ?? '';
-    get('#intro').textContent = 'Introduce el PIN que aparece en la pantalla de la sala.';
+    get('#intro').textContent = 'Escribe el PIN de la pantalla y el nombre que usarás para responder.';
     joinForm.hidden = false;
     get('#join-options').hidden = true;
     routePin.focus();
@@ -555,7 +555,7 @@ async function join(event) {
         }
       };
       current.channel.onclose = () => {
-        if (player === current) disconnectPlayer('Se perdió la conexión. Pide que vuelvan a vincular tu equipo.');
+        if (player === current) disconnectPlayer('Se perdió la conexión. Pide al ponente una invitación nueva y usa el mismo nombre.');
       };
     };
     connection.onconnectionstatechange = () => {
@@ -574,9 +574,9 @@ async function join(event) {
     const feedback = node('p', { class: 'muted route-status', role: 'status' });
     const display = node('textarea', { id: 'return-code', rows: 2, readonly: '' });
     display.value = code;
-    focusView(node('div', { class: 'box compact stack' }, header('Muestra este QR'),
-      status('La organización lo escanea para enlazar tu móvil.'),
-      getQr(code, 'Código de respuesta de tu equipo'),
+    focusView(node('div', { class: 'box compact stack' }, header('Muestra tu QR al ponente'),
+      status('Deja esta pantalla abierta hasta que el ponente escanee el código.'),
+      getQr(code, 'QR de conexión de tu móvil'),
       node('details', {}, node('summary', {}, 'Copiar código'), display,
         button('Copiar', () => copy(code, feedback), 'outline'), feedback),
       button('Cancelar', () => disconnectPlayer('Puedes volver a escanear la invitación.'), 'outline')), true);
@@ -646,7 +646,7 @@ function download(rows) {
     const raw = String(value);
     return '"' + (/^\s*[=+@-]/.test(raw) ? "'" + raw : raw).replaceAll('"', '""') + '"';
   };
-  const table = [['Puesto', 'Equipo', 'Aciertos'], ...rows.map(row => [row.rank, row.nick, row.score])];
+  const table = [['Puesto', 'Participante', 'Aciertos'], ...rows.map(row => [row.rank, row.nick, row.score])];
   const content = '\ufeff' + table.map(line => line.map(cell).join(';')).join('\r\n');
   const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
   const a = node('a', { href: url, download: 'esmeeting-quiz-resultados.csv' });
@@ -674,14 +674,14 @@ function scoreboard(state, host) {
 }
 function playView(state, host) {
   if (state.phase === 'lobby') {
-    if (!host) return node('div', { class: 'box dark compact stack' }, header('Equipo conectado'), status(state.eventTitle), status(state.title), status(state.nick));
+    if (!host) return node('div', { class: 'box dark compact stack' }, header('Ya estás en la partida'), status(state.eventTitle), status(state.title), status(state.nick));
     const start = button('Empezar', () => action('start'), 'primary', { id: 'start' });
     start.disabled = state.connected === 0;
     return node('div', { class: 'room-layout' },
       node('div', { class: 'box dark stack' }, header(state.eventTitle), status(state.title), status('PIN de la partida'), node('strong', { class: 'pin-display lobby-pin', id: 'room-pin' }, state.pin),
-        button('Vincular equipo', startPair, 'primary', { id: 'link-team' })),
-      node('div', { class: 'box stack' }, node('h3', {}, state.connected + (state.connected === 1 ? ' equipo conectado' : ' equipos conectados')),
-        state.roster.length ? node('ul', { class: 'roster' }, state.roster.map(row => node('li', {}, row.nick + (row.connected ? '' : ' (sin conexión)')))) : status('Esperando al primer equipo.'),
+        button('Añadir participante', startPair, 'primary', { id: 'link-team' })),
+      node('div', { class: 'box stack' }, node('h3', {}, state.connected + (state.connected === 1 ? ' participante conectado' : ' participantes conectados')),
+        state.roster.length ? node('ul', { class: 'roster' }, state.roster.map(row => node('li', {}, row.nick + (row.connected ? '' : ' (sin conexión)')))) : status('Aún no hay participantes.'),
         node('div', { class: 'row side-action' }, start, button('Cerrar sala', closeRoom, 'outline'))));
   }
   if (state.phase === 'scores' || state.phase === 'finished') return scoreboard(state, host);
@@ -698,12 +698,12 @@ function playView(state, host) {
             group.forEach(item => { item.disabled = false; });
           }
         }, 1800);
-      } else notify('La conexión está interrumpida. Puedes volver a enlazar tu equipo.');
+      } else notify('La conexión está interrumpida. Pide al ponente que vuelva a conectar tu móvil.');
     });
   }
   const result = state.result && node('div', { class: 'explanation' }, node('h3', {}, 'Explicación'), node('p', {}, state.result.explanation));
   const progress = state.phase === 'question' &&
-    (host ? state.answered + ' de ' + state.count + ' equipos han respondido.' : state.chosen === null ? 'Selecciona una respuesta.' : 'Respuesta recibida.');
+    (host ? 'Respuestas recibidas: ' + state.answered + ' de ' + state.count + '.' : state.chosen === null ? 'Selecciona una respuesta.' : 'Respuesta recibida.');
   const controls = host && (state.phase === 'question' ?
     node('div', { class: 'row quiz-actions' }, button('Cerrar respuestas', () => action('reveal'), 'primary', { id: 'reveal' }),
       button('Vincular de nuevo', startPair, 'outline', { id: 'reconnect' })) :

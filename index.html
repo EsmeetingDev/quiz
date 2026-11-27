@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./quiz.css?v=2">
   <link rel="stylesheet" href="./directo.css?v=2">
   <script src="./vendor/qrcode.js" defer></script>
-  <script src="./directo.js?v=3" type="module"></script>
+  <script src="./directo.js?v=4" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#pantalla">Ir al contenido</a>
@@ -28,14 +28,14 @@
     <section class="entry" id="entry">
       <div class="entry-copy">
         <h1>Entra en<br>la partida.</h1>
-        <p class="lede" id="intro">Escanea el QR de la sala para conectarte con tu equipo.</p>
+        <p class="lede" id="intro">Escanea la invitación del ponente desde tu móvil.</p>
         <div class="row actions" id="join-options"></div>
         <form class="join-form" id="join" method="post" hidden>
           <label for="pin">PIN de la partida</label>
           <input id="pin" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
-          <label for="team">Nombre del equipo</label>
+          <label for="team">Tu nombre en la partida</label>
           <input id="team" name="team" autocomplete="off" minlength="2" maxlength="28" required>
-          <button class="primary full" type="submit">Vincular equipo <span aria-hidden="true">→</span></button>
+          <button class="primary full" type="submit">Conectar mi móvil <span aria-hidden="true">→</span></button>
         </form>
       </div>
       <div class="hero-panel" aria-hidden="true">

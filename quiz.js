@@ -157,7 +157,8 @@ function setup() {
   const file = el('input', { type: 'file', id: 'bank-file', accept: '.json,application/json' });
   const choice = el('select', { id: 'deck' });
   const names = el('textarea', { id: 'teams', rows: 3, maxlength: 650, required: '' });
-  names.value = 'Equipo 1\nEquipo 2\nEquipo 3';
+  names.value = '';
+  names.placeholder = 'Un nombre por línea';
   const timer = el('select', { id: 'timer' },
     el('option', { value: '0' }, 'Sin límite'),
     el('option', { value: '90', selected: '' }, '1 min 30 s'),
@@ -209,7 +210,7 @@ function setup() {
       el('h3', {}, 'Cuestionario'), field('Selecciona el cuestionario', choice, 'deck'),
       field('Cargar archivo JSON', file, 'bank-file'), status, message),
     el('div', { class: 'box stack setup-card' },
-      el('h3', {}, 'Equipos y tiempo'), field('Equipos, uno por línea', names, 'teams'), teamError,
+      el('h3', {}, 'Participantes y tiempo'), field('Nombres, uno por línea', names, 'teams'), teamError,
       field('Tiempo para responder', timer, 'timer'),
       el('p', { class: 'muted tiny' }, 'Si se acaba el tiempo, puedes terminar de registrar las respuestas.'), start));
   form.addEventListener('submit', event => {
@@ -218,7 +219,7 @@ function setup() {
     const teams = names.value.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
     if (!teams.length || teams.length > 20 || teams.some(name => name.length > 28) ||
         new Set(teams.map(name => name.toLocaleLowerCase('es'))).size !== teams.length) {
-      errorTo(teamError, 'Escribe entre 1 y 20 nombres de equipo distintos, de hasta 28 caracteres.');
+      errorTo(teamError, 'Escribe entre 1 y 20 nombres distintos, de hasta 28 caracteres.');
       names.focus();
       return;
     }
@@ -229,7 +230,7 @@ function setup() {
   });
   return el('div', { class: 'studio' },
     el('div', { class: 'setup-head' }, heading('h2', 'Prepara el concurso'),
-      el('p', { class: 'muted' }, 'Proyecta las preguntas y registra la respuesta de cada equipo.')), form);
+      el('p', { class: 'muted' }, 'Proyecta las preguntas y registra la respuesta de cada persona.')), form);
 }
 
 function options(q, results = false) {
@@ -267,7 +268,7 @@ function band(q, label, seconds) {
 
 function question(q) {
   const answered = el('p', { class: 'muted tiny progress-summary', role: 'status' });
-  const updateCount = () => { answered.textContent = game.votes.filter(vote => vote !== null).length + ' de ' + game.teams.length + ' equipos con respuesta.'; };
+  const updateCount = () => { answered.textContent = game.votes.filter(vote => vote !== null).length + ' de ' + game.teams.length + ' participantes con respuesta.'; };
   updateCount();
   const rows = game.teams.map((name, team) => {
     const buttons = q.options.map((_, option) => btn(letters[option], () => {
@@ -280,7 +281,7 @@ function question(q) {
   });
   const record = el('div', { class: 'box stack' },
     el('div', { class: 'record-head' }, el('h3', {}, 'Registrar respuestas'), answered),
-    el('div', { class: 'roster-responses', role: 'group', 'aria-label': 'Equipos y opciones' }, rows),
+    el('div', { class: 'roster-responses', role: 'group', 'aria-label': 'Participantes y opciones' }, rows),
     btn('Mostrar solución', () => {
       game.scores = game.scores.map((score, i) => score + Number(game.votes[i] === q.correct));
       game.phase = 'reveal';
@@ -305,7 +306,7 @@ function scores(finish) {
   const podium = finish && el('div', { class: 'podium' }, ranks.slice(0, 3).map(row =>
     el('div', { class: row.rank === 1 ? 'podium-card first' : 'podium-card' },
       el('p', {}, 'Puesto ' + row.rank), el('b', {}, row.name), el('p', {}, row.score + ' pt'))));
-  const list = el('ol', { class: 'scores', 'aria-label': 'Clasificación por equipos' }, ranks.map(row =>
+  const list = el('ol', { class: 'scores', 'aria-label': 'Clasificación individual' }, ranks.map(row =>
     el('li', {}, el('span', { class: 'place' }, row.rank), el('strong', {}, row.name),
       el('span', { class: 'points' }, numbers.format(row.score) + ' pt'))));
   return el('div', { class: 'stage compact' },
@@ -332,7 +333,7 @@ function download(rows) {
     const raw = String(value);
     return '"' + (/^\s*[=+@-]/.test(raw) ? "'" + raw : raw).replaceAll('"', '""') + '"';
   };
-  const table = [['Puesto', 'Equipo', 'Aciertos'], ...rows.map(row => [row.rank, row.name, row.score])];
+  const table = [['Puesto', 'Participante', 'Aciertos'], ...rows.map(row => [row.rank, row.name, row.score])];
   const content = '\ufeff' + table.map(line => line.map(cell).join(';')).join('\r\n');
   const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
   const a = el('a', { href: url, download: 'esmeeting-quiz-resultados.csv' });
