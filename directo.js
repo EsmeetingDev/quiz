@@ -86,20 +86,53 @@ async function guard(value) {
 function labelled(text, input) {
   return node('div', { class: 'setup-label' }, node('label', { for: input.id }, text), input);
 }
+let courseKey;
+let courseLoading;
+
+function takeCourseLink() {
+  if (!location.hash.startsWith('#organizar=')) return false;
+  courseKey = location.hash.slice('#organizar='.length);
+  history.replaceState({}, '', location.pathname + location.search + '#organizar');
+  return true;
+}
+
+async function openOrganization() {
+  if (courseLoading) return;
+  const currentView = output.firstElementChild;
+  let preferred;
+  let loadError;
+  if (courseKey !== undefined) {
+    const key = courseKey;
+    courseKey = undefined;
+    courseLoading = true;
+    try {
+      const { installCepCourse } = await import('./preparar-curso-cep.js');
+      preferred = await installCepCourse(key);
+    } catch {
+      loadError = 'No se pudo cargar el curso del CEP. Abre de nuevo el enlace privado de Teams.';
+    } finally {
+      courseLoading = false;
+    }
+  }
+  if (mode !== 'setup' || output.firstElementChild !== currentView) return;
+  const existing = saved(storedKey);
+  if (existing?.expires > Date.now()) {
+    room = new Room(existing);
+    mode = 'host';
+    renderHost(true);
+  } else {
+    showSetup(preferred);
+  }
+  if (loadError) notify(loadError);
+}
+
 function enterOrganization() {
   if (mode !== 'entry') return;
   stopCamera?.();
   mode = 'setup';
   history.replaceState({}, '', location.pathname + '#organizar');
   if (saved('esmeeting-quiz-directo-unlocked')) {
-    const existing = saved(storedKey);
-    if (existing?.expires > Date.now()) {
-      room = new Room(existing);
-      mode = 'host';
-      renderHost(true);
-      return;
-    }
-    showSetup();
+    void openOrganization();
     return;
   }
   const code = node('input', { id: 'team-code', type: 'password', inputmode: 'numeric', maxlength: 6, pattern: '[0-9]{6}', required: '' });
@@ -112,7 +145,7 @@ function enterOrganization() {
     try {
       if (!await guard(code.value)) throw new Error('La clave no coincide.');
       remember('esmeeting-quiz-directo-unlocked', true);
-      showSetup();
+      await openOrganization();
     } catch (errorValue) {
       error.textContent = errorValue.message;
       error.hidden = false;
@@ -695,6 +728,10 @@ joinForm.addEventListener('submit', join);
 invitationOptions();
 function currentInvite() { return location.hash.match(/^#equipo=([A-Za-z0-9_-]{1,2000})$/)?.[1]; }
 window.addEventListener('hashchange', () => {
+  if (takeCourseLink() && mode === 'setup' && get('#event-picker')) {
+    void openOrganization();
+    return;
+  }
   if (mode === 'host' || mode === 'setup' || location.hash === '#pantalla') return;
   if (currentInvite()) {
     const code = currentInvite();
@@ -706,6 +743,7 @@ window.addEventListener('hashchange', () => {
     enterOrganization();
   }
 });
+takeCourseLink();
 if (currentInvite()) acceptInvite(currentInvite());
 else if (location.hash === '#organizar') enterOrganization();
 setInterval(updateClock, 270);
