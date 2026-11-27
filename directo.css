@@ -1,0 +1,38 @@
+.entry .lede { margin-block: .4rem 1.2rem; }
+.entry .join-form { margin-top: .75rem; }
+.link-qr {
+  display: block; width: min(100%, 22rem); aspect-ratio: 1; height: auto; background: #fff;
+  padding: .3rem; border-radius: .4rem; image-rendering: pixelated; margin: .35rem auto;
+}
+.room-layout { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.lobby-pin { margin-block: .4rem; }
+.recorded { background: var(--success-bg); border-color: var(--success); }
+.score-live { font-size: 1rem; font-weight: 680; }
+.side-action { justify-content: space-between; }
+dialog {
+  width: min(100% - 1.5rem, 66rem); max-height: calc(100dvh - 1.6rem);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(.85rem, 2.5vw, 1.7rem);
+  color: var(--ink); background: var(--paper); overflow-y: auto;
+}
+dialog::backdrop { background: #141211a8; }
+.pair-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.pair-grid > div { min-width: 0; background: var(--surface); padding: 1rem; border-radius: .7rem; }
+.pair-head { display: flex; justify-content: space-between; gap: .7rem; flex-wrap: wrap; align-items: center; }
+.scan-video { width: 100%; max-height: 16rem; aspect-ratio: 4 / 3; object-fit: cover; background: #211f20; border-radius: .5rem; }
+.link-text { display: block; overflow-wrap: anywhere; font-size: .875rem; }
+.route-status { min-height: 1.4rem; }
+.quiz-actions { justify-content: space-between; }
+button.answer:disabled { opacity: .7; }
+.pin-display { overflow-wrap: normal; }
+@media (max-width: 760px) {
+  .room-layout, .pair-grid { grid-template-columns: minmax(0, 1fr); }
+  .pair-grid > div { padding: .65rem; }
+  .entry .hero-panel { min-height: 10.5rem; }
+}
+@media (max-width: 520px) {
+  .quiz-actions, .side-action { display: grid; }
+  .quiz-actions button, .side-action button { width: 100%; }
+  .link-qr { width: min(100%, 19.75rem); }
+}
+
+button.answer:hover:not(:disabled) { border-color: var(--orange-deep); }

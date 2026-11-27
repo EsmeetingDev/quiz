@@ -1,7 +1,17 @@
 # Esmeeting Quiz
 
-Web de concurso de Esmeeting para una pantalla compartida. Se publica como archivos estáticos en GitHub Pages. La clave numérica es un filtro de entrada en el navegador. Para el aula, el ponente carga el archivo JSON, escribe los nombres de los equipos, proyecta las preguntas y marca las respuestas antes de mostrar la solución y la clasificación. El banco importado se queda en la pestaña del ponente. Incluye cinco preguntas de ensayo. El tiempo inicial es de 90 segundos y se puede cambiar en los ajustes.
+[Modo directo](https://esmeetingdev.github.io/quiz/) para dirigir una partida con un móvil por equipo. La web se sirve en GitHub Pages.
 
-El alojamiento estático permite abrir la web desde cualquier navegador. Cada sesión se ejecuta en su propia pestaña. Para jugar en grupo, se usa una pantalla compartida y el ponente registra los votos. GitHub Pages no sincroniza respuestas entre dispositivos. [Documentación de GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+1. Abre [Organización](https://esmeetingdev.github.io/quiz/#organizar), introduce la clave y selecciona o importa un cuestionario.
+2. Conecta el ordenador y los móviles a la misma Wi-Fi. El navegador puede pedir permiso para acceder a la red local.
+3. Pulsa **Vincular equipo**. El equipo escanea la invitación, introduce el PIN de la sala y su nombre. Escanea en Organización el QR que aparece en el móvil. Repite una vez por equipo.
+4. Pulsa **Empezar**. Los equipos responden en sus pantallas. Organización ve el contador de respuestas y, cuando se cierran, los votos por opción, la explicación y la clasificación.
+5. Si un equipo pierde la conexión, usa **Vincular de nuevo** y el mismo nombre en el mismo navegador.
 
-La tipografía Geist se distribuye con su [licencia SIL OFL 1.1](brand/OFL-Geist.txt).
+La cuenta atrás inicial es de 90 segundos. Puedes elegir dos o tres minutos, el tiempo de cada pregunta o jugar sin límite.
+
+Los navegadores intercambian los datos por conexión directa WebRTC y usan los QR para negociar el enlace. La red debe permitir comunicación entre dispositivos. No se configuran servidores de señalización, STUN ni TURN. Conserva abierta la pestaña del ponente. En redes de invitados con aislamiento está disponible [Pantalla única](https://esmeetingdev.github.io/quiz/aula.html).
+
+El banco de una formación se importa desde el ordenador del ponente. La web pública solo contiene el cuestionario de ensayo. La clave de Organización es un filtro en el navegador. El PIN también se valida al vincular el equipo.
+
+El generador QR es qrcode-generator 2.0.4, bajo [licencia MIT](vendor/LICENSE-qrcode.txt). El lector local es jsQR 1.4.0, bajo [licencia Apache 2.0](vendor/LICENSE-jsQR.txt). La tipografía Geist se distribuye con su [licencia SIL OFL 1.1](brand/OFL-Geist.txt).

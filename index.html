@@ -7,29 +7,35 @@
   <meta name="color-scheme" content="light">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow,noarchive">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>Esmeeting Quiz</title>
   <link rel="icon" type="image/png" href="./brand/esmeeting.png">
   <link rel="stylesheet" href="./quiz.css?v=2">
-  <script src="./quiz.js?v=2" defer></script>
+  <link rel="stylesheet" href="./directo.css">
+  <script src="./vendor/qrcode.js" defer></script>
+  <script src="./directo.js" type="module"></script>
 </head>
 <body>
   <a class="skip" href="#pantalla">Ir al contenido</a>
   <header class="top">
     <div class="frame nav">
       <a href="./" class="brand" aria-label="Inicio de Esmeeting Quiz"><img class="brand-logo" src="./brand/esmeeting.png" alt="" width="360" height="139"><span class="brand-sep"></span><span class="brand-name">Quiz</span></a>
-      <button class="outline nav-control" id="logout" type="button" hidden>Cerrar acceso</button>
+      <button class="outline nav-control" id="organizer" type="button">Organización</button>
     </div>
   </header>
   <main class="frame main" id="pantalla" tabindex="-1">
+    <div id="problem" class="alert" role="alert" hidden></div>
     <section class="entry" id="entry">
       <div class="entry-copy">
         <h1>Entra en<br>la partida.</h1>
-        <form class="join-form" id="access" method="post">
-          <label for="pin">Clave de acceso</label>
-          <input id="pin" inputmode="numeric" type="password" autocomplete="off" pattern="[0-9]{6}" maxlength="6" title="Clave de seis cifras" required>
-          <button class="primary full" type="submit">Entrar <span aria-hidden="true">→</span></button>
-          <p id="access-error" role="alert" class="alert" hidden></p>
+        <p class="lede" id="intro">Escanea el QR de la sala para conectarte con tu equipo.</p>
+        <div class="row actions" id="join-options"></div>
+        <form class="join-form" id="join" method="post" hidden>
+          <label for="pin">PIN de la partida</label>
+          <input id="pin" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required>
+          <label for="team">Nombre del equipo</label>
+          <input id="team" name="team" autocomplete="off" minlength="2" maxlength="28" required>
+          <button class="primary full" type="submit">Vincular equipo <span aria-hidden="true">→</span></button>
         </form>
       </div>
       <div class="hero-panel" aria-hidden="true">
@@ -43,6 +49,7 @@
       </div>
     </section>
     <section id="screen" hidden></section>
+    <dialog id="pair" aria-labelledby="pair-title"></dialog>
     <noscript><p class="alert">Activa JavaScript en el navegador para abrir el concurso.</p></noscript>
   </main>
 </body>
