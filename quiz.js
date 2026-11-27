@@ -7,10 +7,38 @@ const logout = get('#logout');
 const numbers = new Intl.NumberFormat('es-ES');
 const letters = ['A', 'B', 'C', 'D'];
 const demo = {
-  title: 'Ensayo de sala',
+  title: 'Ensayo | Una jornada profesional',
   questions: [
-    { text: 'Una pregunta genera dos interpretaciones en el grupo. ¿Cómo diriges la puesta en común?', options: ['Pedir que expliquen qué dato apoya cada respuesta', 'Cambiar de pregunta sin comentarla', 'Contar solo las respuestas más rápidas'], correct: 0, seconds: 30, explanation: 'Pedir evidencias permite identificar por qué una opción encaja mejor.' },
-    { text: '¿Qué documento ayuda a coordinar quién hace qué en cada momento del evento?', options: ['La encuesta', 'La escaleta operativa', 'La ficha de patrocinio'], correct: 1, seconds: 30, explanation: 'La escaleta asocia momentos, tareas y responsables.' }
+    {
+      text: 'El aforo de la sala es de 160 personas. Hay 151 inscritos, 10 ponentes y 7 personas de organización. Todos estarán dentro en la apertura. ¿Qué haces?',
+      options: ['Validar otro espacio o limitar el acceso antes de confirmar la apertura', 'Mantener el programa porque los inscritos caben', 'Añadir ocho sillas al fondo', 'Contar solo a quienes ocupan una silla'],
+      correct: 0, seconds: 105,
+      explanation: 'El supuesto suma 168 personas dentro. Confirma con la sede qué ocupación está autorizada y ajusta el plan antes de abrir.'
+    },
+    {
+      text: 'La apertura se retrasa 15 minutos. El intérprete termina a la hora prevista y la ponencia siguiente necesita interpretación. ¿Qué verificas primero?',
+      options: ['Si puedes alargar la pausa de después', 'Si sigue habiendo servicio y cómo reordenar la escaleta con sala, técnica e interpretación', 'Si hay otra sala disponible al acabar', 'Si puedes enviar la grabación al público'],
+      correct: 1, seconds: 90,
+      explanation: 'Confirma la disponibilidad que condiciona la ponencia. Después ajusta la escaleta y avisa a quienes ejecutan el cambio.'
+    },
+    {
+      text: 'Has reservado 40 comidas a 24 € por persona. El proveedor confirma que hasta hoy puedes reducir la reserva a 34 sin penalización. Ya tienes 34 confirmaciones. ¿Qué decisión está respaldada?',
+      options: ['Cancelar seis después del servicio si sobran', 'Mantener 40 y anotar un ahorro previsto de 144 €', 'Confirmar la reducción por escrito y actualizar el presupuesto en 144 €', 'Cambiar el precio por persona para conservar el total'],
+      correct: 2, seconds: 120,
+      explanation: 'Seis comidas a 24 € suman 144 €. El ahorro se puede imputar cuando la reducción quede confirmada según las condiciones.'
+    },
+    {
+      text: 'Una persona muestra un correo de inscripción que no aparece en el lector. Hay cola. ¿Qué actuación conserva el flujo y permite resolver el caso?',
+      options: ['Registrar otra alta directamente en el lector', 'Parar ambas colas mientras buscas el correo', 'Emitir una acreditación nueva y revisar al cierre', 'Pasar el caso a incidencias y mantener abierta la acreditación normal'],
+      correct: 3, seconds: 90,
+      explanation: 'Separa la gestión de excepciones de la acreditación normal. Comprueba la inscripción con la fuente autorizada antes de emitir una credencial.'
+    },
+    {
+      text: 'La encuesta obtuvo 40 respuestas de 160 asistentes y una media de 4,5 sobre 5. ¿Cómo presentas el resultado?',
+      options: ['La satisfacción de la jornada fue del 90 %', 'Entre 40 respuestas, la media fue 4,5 sobre 5. Respondió el 25 % de asistentes', 'El 75 % del público no quedó satisfecho', 'La media fue 4,5 y representa el resultado de todos'],
+      correct: 1, seconds: 105,
+      explanation: '40 de 160 es una tasa de respuesta del 25 %. La media describe las respuestas recibidas. No demuestra el grado de satisfacción de quienes no respondieron.'
+    }
   ]
 };
 
@@ -51,7 +79,10 @@ function display(view, focus = true) {
   entry.hidden = allowed;
   logout.hidden = !allowed;
   screen.replaceChildren(...(view ? [view] : []));
-  if (focus && view) view.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true });
+  if (focus && view) {
+    view.querySelector('[tabindex="-1"]')?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
 }
 
 async function digest(value) {
@@ -107,8 +138,8 @@ function validated(raw) {
           !Number.isInteger(question.correct) || question.correct < 0 || question.correct >= question.options.length) {
         throw new Error('La pregunta ' + (i + 1) + ' necesita de 2 a 4 opciones y una solución válida.');
       }
-      const seconds = question.seconds ?? 30;
-      if (!Number.isInteger(seconds) || seconds < 10 || seconds > 120) throw new Error('Usa tiempos de 10 a 120 segundos.');
+      const seconds = question.seconds ?? 90;
+      if (!Number.isInteger(seconds) || seconds < 10 || seconds > 300) throw new Error('Usa tiempos de 10 a 300 segundos.');
       const options = question.options.map(option => text(option, 180));
       if (new Set(options.map(option => option.toLocaleLowerCase('es'))).size !== options.length) throw new Error('La pregunta ' + (i + 1) + ' tiene opciones repetidas.');
       return { text: text(question.text, 330), options, correct: question.correct, seconds, explanation: text(question.explanation, 460) };
@@ -127,10 +158,16 @@ function setup() {
   const choice = el('select', { id: 'deck' });
   const names = el('textarea', { id: 'teams', rows: 3, maxlength: 650, required: '' });
   names.value = 'Equipo 1\nEquipo 2\nEquipo 3';
-  const timer = el('select', { id: 'timer' }, el('option', { value: 'manual' }, 'Cierre manual'), el('option', { value: 'timed' }, 'Cuenta atrás'));
+  const timer = el('select', { id: 'timer' },
+    el('option', { value: '0' }, 'Sin límite'),
+    el('option', { value: '90', selected: '' }, '1 min 30 s'),
+    el('option', { value: '120' }, '2 minutos'),
+    el('option', { value: '180' }, '3 minutos'),
+    el('option', { value: 'bank' }, 'El tiempo del cuestionario'));
   const message = el('p', { class: 'alert', role: 'alert', hidden: '' });
+  const teamError = el('p', { class: 'alert', role: 'alert', hidden: '' });
   const start = el('button', { class: 'primary full', type: 'submit' }, 'Empezar el concurso', el('span', { 'aria-hidden': 'true' }, '→'));
-  const status = el('p', { class: 'muted tiny', role: 'status' }, 'Se incluye un ensayo de dos preguntas.');
+  const status = el('p', { class: 'muted tiny', role: 'status', hidden: '' });
   const update = () => {
     choice.replaceChildren(...bank.map((deck, i) => el('option', { value: i }, deck.title + ' (' + deck.questions.length + ')')));
   };
@@ -148,17 +185,17 @@ function setup() {
         let source;
         try { source = JSON.parse(await imported.text()); } catch { throw new Error('El archivo no contiene JSON válido.'); }
         bank = validated(source);
-        status.textContent = bank.length + (bank.length === 1 ? ' cuestionario disponible.' : ' cuestionarios disponibles.');
+        errorTo(status, bank.length + (bank.length === 1 ? ' cuestionario importado.' : ' cuestionarios importados.'));
       } else {
         bank = [demo];
-        status.textContent = 'Se incluye un ensayo de dos preguntas.';
+        errorTo(status, '');
       }
       update();
     } catch (error) {
       errorTo(message, error.message);
       bank = [demo];
       file.value = '';
-      status.textContent = 'Puedes usar el ensayo o elegir otro archivo.';
+      errorTo(status, '');
       update();
     } finally {
       importing = false;
@@ -167,30 +204,32 @@ function setup() {
     }
   });
 
-  const form = el('form', { class: 'stack', method: 'post' },
-    field('Importar banco JSON', file, 'bank-file'), status,
-    field('Cuestionario', choice, 'deck'),
-    field('Alias de los equipos, uno por línea', names, 'teams'),
-    field('Tiempo por pregunta', timer, 'timer'),
-    el('p', { class: 'muted tiny' }, 'La cuenta atrás avisa. Tú decides cuándo mostrar la solución.'),
-    start, message);
+  const form = el('form', { class: 'setup-form', method: 'post' },
+    el('div', { class: 'box stack setup-card' },
+      el('h3', {}, 'Cuestionario'), field('Selecciona el cuestionario', choice, 'deck'),
+      field('Cargar archivo JSON', file, 'bank-file'), status, message),
+    el('div', { class: 'box stack setup-card' },
+      el('h3', {}, 'Equipos y tiempo'), field('Equipos, uno por línea', names, 'teams'), teamError,
+      field('Tiempo para responder', timer, 'timer'),
+      el('p', { class: 'muted tiny' }, 'Si se acaba el tiempo, puedes terminar de registrar las respuestas.'), start));
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (start.disabled) return;
     const teams = names.value.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
     if (!teams.length || teams.length > 20 || teams.some(name => name.length > 28) ||
         new Set(teams.map(name => name.toLocaleLowerCase('es'))).size !== teams.length) {
-      errorTo(message, 'Usa de 1 a 20 alias diferentes, de hasta 28 caracteres.');
+      errorTo(teamError, 'Escribe entre 1 y 20 nombres de equipo distintos, de hasta 28 caracteres.');
+      names.focus();
       return;
     }
     const deck = bank[Number(choice.value)];
-    game = { deck, teams, scores: teams.map(() => 0), votes: teams.map(() => null), index: 0, phase: 'question', timed: timer.value === 'timed', started: Date.now() };
+    game = { deck, teams, scores: teams.map(() => 0), votes: teams.map(() => null), index: 0, phase: 'question', duration: timer.value, started: Date.now() };
     save();
     render();
   });
-  return el('div', { class: 'box compact stack' }, heading('h2', 'Prepara el concurso.'),
-    el('p', { class: 'muted' }, 'Proyecta esta pantalla. Los equipos eligen una opción y tú marcas sus respuestas.'),
-    form);
+  return el('div', { class: 'studio' },
+    el('div', { class: 'setup-head' }, heading('h2', 'Prepara el concurso'),
+      el('p', { class: 'muted' }, 'Proyecta las preguntas y registra la respuesta de cada equipo.')), form);
 }
 
 function options(q, results = false) {
@@ -207,16 +246,23 @@ function options(q, results = false) {
 function updateTimer() {
   if (!clock) return;
   const remaining = Math.max(0, clock.milliseconds - (Date.now() - game.started));
-  clock.label.textContent = remaining ? Math.ceil(remaining / 1000) + ' s' : 'Tiempo terminado';
+  const seconds = Math.ceil(remaining / 1000);
+  clock.label.textContent = seconds ? Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') : 'Tiempo cumplido';
+  clock.label.classList.toggle('expired', seconds === 0);
   clock.meter.value = remaining;
 }
-function band(q, label, timed) {
-  const counter = el('span', { class: 'time' }, timed ? '' : label === 'Pregunta' ? 'Cierre manual' : '');
-  const meter = timed && el('progress', { 'aria-label': 'Tiempo restante', max: q.seconds * 1000, value: q.seconds * 1000 });
-  if (timed) clock = { label: counter, meter, milliseconds: q.seconds * 1000 };
+function timeFor(q) {
+  const value = game.duration ?? (game.timed ? 'bank' : '0');
+  return value === 'bank' ? q.seconds : Number(value);
+}
+function band(q, label, seconds) {
+  const counter = el('span', { class: 'time' }, seconds ? '' : label === 'Pregunta' ? 'Sin límite' : '');
+  const milliseconds = seconds * 1000;
+  const meter = seconds > 0 && el('progress', { 'aria-label': 'Tiempo restante', max: milliseconds, value: milliseconds });
+  if (seconds) clock = { label: counter, meter, milliseconds };
   return el('div', { class: 'box dark question-head heading-band' },
     el('div', { class: 'question-meta' }, el('p', { class: 'eyebrow' }, label + ' ' + (game.index + 1) + ' de ' + game.deck.questions.length), counter),
-    heading('h2', q.text), meter);
+    el('h2', { tabindex: '-1', class: q.text.length > 145 ? 'question-long' : '' }, q.text), meter);
 }
 
 function question(q) {
@@ -233,19 +279,19 @@ function question(q) {
     return el('div', { class: 'responder' }, el('span', {}, name), el('div', { class: 'response-buttons' }, buttons));
   });
   const record = el('div', { class: 'box stack' },
-    el('h3', {}, 'Marcar respuestas'),
-    el('div', { class: 'roster-responses' }, rows), answered,
+    el('div', { class: 'record-head' }, el('h3', {}, 'Registrar respuestas'), answered),
+    el('div', { class: 'roster-responses', role: 'group', 'aria-label': 'Equipos y opciones' }, rows),
     btn('Mostrar solución', () => {
       game.scores = game.scores.map((score, i) => score + Number(game.votes[i] === q.correct));
       game.phase = 'reveal';
       save();
       render();
     }));
-  return el('div', { class: 'controls-shell' }, band(q, 'Pregunta', game.timed), options(q), record);
+  return el('div', { class: 'controls-shell' }, band(q, 'Pregunta', timeFor(q)), options(q), record);
 }
 
 function reveal(q) {
-  return el('div', { class: 'stage' }, band(q, 'Resultado', false), options(q, true),
+  return el('div', { class: 'stage' }, band(q, 'Resultado', 0), options(q, true),
     el('div', { class: 'explanation' }, el('h3', {}, 'Explicación'), el('p', {}, q.explanation)),
     el('div', { class: 'row' }, btn('Ver clasificación', () => { game.phase = 'scores'; save(); render(); })));
 }
