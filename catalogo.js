@@ -52,7 +52,11 @@ export function validated(raw) {
       if (!Number.isInteger(seconds) || seconds < 10 || seconds > 300) throw new Error('Usa tiempos de 10 a 300 segundos.');
       const options = question.options.map(option => text(option, 180));
       if (new Set(options.map(option => option.toLocaleLowerCase('es'))).size !== options.length) throw new Error('La pregunta ' + (i + 1) + ' tiene opciones repetidas.');
-      return { text: text(question.text, 330), options, correct: question.correct, seconds, explanation: text(question.explanation, 460) };
+      return {
+        text: text(question.text, 330), options, correct: question.correct, seconds,
+        explanation: text(question.explanation, 460),
+        ...(typeof question.source === 'string' && question.source.length <= 350 ? { source: question.source.trim() } : {})
+      };
     });
     return { title: text(pack.title, 90), questions };
   });

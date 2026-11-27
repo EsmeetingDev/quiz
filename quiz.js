@@ -129,8 +129,8 @@ function validated(raw) {
     if (typeof value !== 'string' || !value.trim() || value.length > max) throw new Error('Revisa el texto y la longitud del cuestionario.');
     return value.trim();
   }
-  const packs = Array.isArray(raw) ? raw : [raw];
-  if (!packs.length || packs.length > 40) throw new Error('Incluye entre 1 y 40 cuestionarios.');
+  const packs = Array.isArray(raw) ? raw : raw?.format === 'esmeeting-evento-1' ? raw.quizzes : [raw];
+  if (!Array.isArray(packs) || !packs.length || packs.length > 40) throw new Error('Incluye entre 1 y 40 cuestionarios.');
   return packs.map(pack => {
     if (!pack || !Array.isArray(pack.questions) || !pack.questions.length || pack.questions.length > 40) throw new Error('Cada cuestionario necesita entre 1 y 40 preguntas.');
     const questions = pack.questions.map((question, i) => {

@@ -1,5 +1,5 @@
-import { demo, validated } from './catalogo.js';
-import { Room } from './motor.js';
+import { eventEditor, example, exportEvent, importEvent, listEvents } from './eventos.js';
+import { Room } from './motor.js?v=2';
 import { collect, newConnection, pack, randomId, randomPin, unpack } from './enlace.js';
 
 const get = selector => document.querySelector(selector);
@@ -124,8 +124,12 @@ function enterOrganization() {
   focusView(node('div', { class: 'box compact stack' }, header('Organización'), form,
     node('a', { href: './aula.html', class: 'action-link outline' }, 'Jugar en una sola pantalla')), true);
 }
-function showSetup() {
-  let bank = [demo];
+function showSetup(preferred) {
+  notify();
+  const catalog = [example, ...listEvents()];
+  const eventChoice = node('select', { id: 'event-picker' }, catalog.map(event => node('option', { value: event.id }, event.title)));
+  const selected = preferred ?? saved('esmeeting-quiz-evento-seleccionado');
+  eventChoice.value = catalog.some(event => event.id === selected) ? selected : catalog.at(1)?.id ?? example.id;
   const picker = node('select', { id: 'quiz-picker' });
   const file = node('input', { type: 'file', id: 'question-file', accept: '.json,application/json' });
   const time = node('select', { id: 'clock-picker' },
@@ -135,27 +139,51 @@ function showSetup() {
     node('option', { value: '180' }, '3 minutos'),
     node('option', { value: 'bank' }, 'El tiempo del cuestionario'));
   const submit = node('button', { type: 'submit', class: 'primary full' }, 'Abrir sala');
+  const chosen = () => catalog.find(event => event.id === eventChoice.value);
+  const editor = event => {
+    notify();
+    const view = eventEditor(event, { node, button, labelled, header,
+      accepted: savedEvent => showSetup(savedEvent.id),
+      back: () => showSetup(event?.id)
+    });
+    focusView(view, true);
+  };
+  const edit = button('Editar evento', () => editor(chosen()), 'outline');
+  const exportButton = button('Descargar evento', () => exportEvent(chosen()), 'outline');
+  const summary = node('p', { class: 'muted tiny', role: 'status' });
   const form = node('form', { method: 'post', class: 'setup-form' },
-    node('div', { class: 'box stack' }, node('h3', {}, 'Cuestionario'), labelled('Selecciona el cuestionario', picker), labelled('Cargar archivo JSON', file)),
-    node('div', { class: 'box stack' }, node('h3', {}, 'Tiempo por pregunta'), labelled('Tiempo para responder', time), submit));
+    node('div', { class: 'box stack' }, node('h3', {}, 'Evento'),
+      labelled('Selecciona el evento', eventChoice),
+      node('div', { class: 'row' }, button('Nuevo evento', () => editor(null), 'outline'), edit, exportButton),
+      labelled('Importar evento (JSON)', file),
+      node('p', { class: 'muted tiny' }, 'Los eventos se guardan en este navegador. Descarga el archivo para compartirlos.')),
+    node('div', { class: 'box stack' }, node('h3', {}, 'Partida'),
+      labelled('Selecciona la ronda', picker), summary, labelled('Tiempo para responder', time), submit));
   function update() {
-    picker.replaceChildren(...bank.map((deck, i) => node('option', { value: i }, deck.title + ' (' + deck.questions.length + ')')));
+    const event = chosen();
+    remember('esmeeting-quiz-evento-seleccionado', event.id);
+    picker.replaceChildren(...event.quizzes.map((deck, i) => node('option', { value: i }, deck.title + ' (' + deck.questions.length + ')')));
+    picker.disabled = !event.quizzes.length;
+    edit.disabled = exportButton.disabled = event.id === example.id;
+    summary.textContent = event.quizzes.length ? '' : 'Añade una ronda con preguntas en Editar evento.';
+    summary.hidden = Boolean(event.quizzes.length);
+    submit.disabled = !event.quizzes.length;
   }
   update();
+  eventChoice.addEventListener('change', update);
   file.addEventListener('change', async () => {
+    const selectedFile = file.files[0];
+    if (!selectedFile) return;
     notify();
-    submit.disabled = true;
+    file.disabled = submit.disabled = true;
     try {
-      const selected = file.files[0];
-      if (selected?.size > 400_000) throw new Error('El archivo supera 400 KB.');
-      bank = selected ? validated(JSON.parse(await selected.text())) : [demo];
-    } catch {
-      bank = [demo];
+      const event = await importEvent(selectedFile);
+      if (form.isConnected) showSetup(event.id);
+    } catch (error) {
+      if (form.isConnected) notify(error.message);
       file.value = '';
-      notify('El archivo no es un banco válido. Puedes elegir otro o usar el ensayo.');
-    } finally {
+      file.disabled = false;
       update();
-      submit.disabled = false;
     }
   });
   form.addEventListener('submit', event => {
@@ -166,12 +194,14 @@ function showSetup() {
       return;
     }
     notify();
-    room = Room.create({ id: randomId(), pin: randomPin(), deck: bank[Number(picker.value)], duration: time.value });
+    const source = chosen();
+    room = Room.create({ id: randomId(), pin: randomPin(), deck: source.quizzes[Number(picker.value)],
+      duration: time.value, eventTitle: source.title });
     mode = 'host';
     broadcast(true);
   });
-  focusView(node('div', { class: 'studio' }, node('div', { class: 'setup-head' }, header('Prepara la partida'),
-    status('Conecta los equipos a la misma Wi-Fi antes de empezar.')), form), true);
+  focusView(node('div', { class: 'studio' }, node('div', { class: 'setup-head' }, header('Eventos y partidas'),
+    status('Elige un evento y una ronda. Conecta los móviles a la misma Wi-Fi.')), form), true);
 }
 
 function send(channel, payload) {
@@ -611,11 +641,11 @@ function scoreboard(state, host) {
 }
 function playView(state, host) {
   if (state.phase === 'lobby') {
-    if (!host) return node('div', { class: 'box dark compact stack' }, header('Equipo conectado'), status(state.title), status(state.nick));
+    if (!host) return node('div', { class: 'box dark compact stack' }, header('Equipo conectado'), status(state.eventTitle), status(state.title), status(state.nick));
     const start = button('Empezar', () => action('start'), 'primary', { id: 'start' });
     start.disabled = state.connected === 0;
     return node('div', { class: 'room-layout' },
-      node('div', { class: 'box dark stack' }, header(state.title), status('PIN de la partida'), node('strong', { class: 'pin-display lobby-pin', id: 'room-pin' }, state.pin),
+      node('div', { class: 'box dark stack' }, header(state.eventTitle), status(state.title), status('PIN de la partida'), node('strong', { class: 'pin-display lobby-pin', id: 'room-pin' }, state.pin),
         button('Vincular equipo', startPair, 'primary', { id: 'link-team' })),
       node('div', { class: 'box stack' }, node('h3', {}, state.connected + (state.connected === 1 ? ' equipo conectado' : ' equipos conectados')),
         state.roster.length ? node('ul', { class: 'roster' }, state.roster.map(row => node('li', {}, row.nick + (row.connected ? '' : ' (sin conexión)')))) : status('Esperando al primer equipo.'),

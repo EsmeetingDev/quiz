@@ -36,3 +36,13 @@ button.answer:disabled { opacity: .7; }
 }
 
 button.answer:hover:not(:disabled) { border-color: var(--orange-deep); }
+.event-form { min-width: 0; }
+.event-round { border: 1px solid var(--line); border-radius: .65rem; padding: .7rem .85rem; min-width: 0; }
+.event-round summary { font-weight: 750; cursor: pointer; overflow-wrap: anywhere; }
+.event-round[open] summary { margin-bottom: .7rem; }
+.event-question { border: 1px solid var(--line); padding: .75rem; min-width: 0; border-radius: .6rem; }
+.event-question legend { padding-inline: .3rem; font-weight: 700; }
+.event-question textarea { min-height: 3.55rem; }
+.event-grid { display: grid; gap: .55rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#event-picker, #quiz-picker { max-width: 100%; }
+@media (max-width: 540px) { .event-grid { grid-template-columns: minmax(0, 1fr); } }

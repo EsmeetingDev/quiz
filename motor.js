@@ -5,8 +5,8 @@ function ensure(condition, message) {
 export class Room {
   constructor(state) { this.data = state; }
 
-  static create({ id, pin, deck, duration }) {
-    return new Room({ id, pin, deck, duration, phase: 'lobby', index: -1, deadline: null, teams: {}, votes: {},
+  static create({ id, pin, deck, duration, eventTitle }) {
+    return new Room({ id, pin, deck, duration, eventTitle, phase: 'lobby', index: -1, deadline: null, teams: {}, votes: {},
       updated: 0, expires: Date.now() + 6 * 3600_000 });
   }
 
@@ -86,7 +86,7 @@ export class Room {
       votes: q.options.map((_, index) => Object.values(d.votes).filter(v => v === index).length)
     } : undefined;
     return {
-      phase: d.phase, pin: d.pin, title: d.deck.title, now: Date.now(), updated: d.updated,
+      phase: d.phase, pin: d.pin, title: d.deck.title, eventTitle: d.eventTitle ?? d.deck.title, now: Date.now(), updated: d.updated,
       number: d.index + 1, total: d.deck.questions.length, started: d.started, deadline: d.phase === 'question' ? d.deadline : null,
       count: rows.length, connected: active.size, answered: Object.keys(d.votes).length,
       roster: id === null && d.phase === 'lobby' ? rows.map(([token, team]) => ({ nick: team.nick, connected: active.has(token) })) : undefined,
