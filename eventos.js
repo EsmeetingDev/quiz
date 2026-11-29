@@ -1,3 +1,4 @@
+import { definition } from './texto.js';
 import { demo, validated } from './catalogo.js?v=2';
 
 const prefix = 'esmeeting-quiz-evento:';
@@ -28,7 +29,10 @@ export function normalizeEvent(raw, fallbackName = '') {
     }
     catch (error) { throw new Error('Ronda ' + (index + 1) + '. ' + error.message); }
   });
-  return { title, quizzes };
+  const activities = raw.textActivities ?? [];
+  if (!Array.isArray(activities) || activities.length > 80) throw new Error('El evento admite hasta 80 actividades de texto.');
+  const textActivities = activities.map(definition);
+  return { title, quizzes, textActivities };
 }
 
 export function listEvents() {
@@ -47,7 +51,7 @@ export function listEvents() {
 }
 
 function eventJson(event) {
-  return JSON.stringify({ format, title: event.title, quizzes: event.quizzes }, null, 2) + '\n';
+  return JSON.stringify({ format, title: event.title, quizzes: event.quizzes, textActivities: event.textActivities ?? [] }, null, 2) + '\n';
 }
 
 export function saveEvent(event, previousId) {
@@ -87,7 +91,7 @@ export function exportEvent(event) {
 }
 
 export function eventEditor(event, { node, button, labelled, header, accepted, back }) {
-  const model = { title: event?.title ?? '', quizzes: structuredClone(event?.quizzes ?? []) };
+  const model = { title: event?.title ?? '', textActivities: structuredClone(event?.textActivities ?? []), quizzes: structuredClone(event?.quizzes ?? []) };
   const form = node('form', { class: 'box stack event-form', method: 'post' });
   const rounds = node('div', { class: 'stack event-rounds' });
   const notice = node('p', { class: 'alert', role: 'alert', hidden: '' });
@@ -161,9 +165,30 @@ export function eventEditor(event, { node, button, labelled, header, accepted, b
     paint(model.quizzes.length - 1);
     document.getElementById('round-' + (model.quizzes.length - 1) + '-name')?.focus();
   }, 'outline');
+  const activities = node('div', { class: 'stack' });
+  function paintActivities() {
+    activities.replaceChildren(...model.textActivities.map((a, i) => {
+      const base = 'plan-' + i;
+      const kind = node('select', {id:base+'-kind'}, node('option',{value:'written'},'Respuesta escrita'), node('option',{value:'queries'},'Preguntas del público'));
+      kind.value = a.kind;
+      kind.addEventListener('change', () => { a.kind = kind.value; });
+      return node('fieldset',{class:'event-question stack'}, node('legend',{},'Actividad ' + (i+1)),
+        labelled('Tipo de actividad',kind),
+        field('Título',base+'-title',a.title,v=>{a.title=v;},{maxlength:100}),
+        field('Enunciado',base+'-prompt',a.prompt,v=>{a.prompt=v;},{maxlength:500,rows:3},'textarea'),
+        button('Quitar actividad',()=>{model.textActivities.splice(i,1);paintActivities();},'outline'));
+    }));
+  }
+  paintActivities();
+  const addActivity = button('Añadir actividad de texto',()=>{
+    if (model.textActivities.length >= 80) return error('El evento admite hasta 80 actividades.');
+    model.textActivities.push({id:crypto.randomUUID(),kind:'written',title:'',prompt:''});
+    paintActivities();
+    document.getElementById('plan-'+(model.textActivities.length-1)+'-title').focus();
+  },'outline');
   form.append(
     field('Nombre del evento', 'event-title-edit', model.title, value => { model.title = value; }, { maxlength: 180 }),
-    rounds, addRound, notice,
+    rounds, addRound, node('h3',{},'Actividades de texto'), activities, addActivity, notice,
     node('div', { class: 'row' }, node('button', { type: 'submit', class: 'primary' }, 'Guardar evento'),
       button('Volver a eventos', back, 'outline'))
   );

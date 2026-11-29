@@ -1,5 +1,7 @@
-import { eventEditor, example, exportEvent, importEvent, listEvents } from './eventos.js';
-import { Room } from './motor.js?v=3';
+import { activityUI } from './actividad-ui.js';
+import { receiveText } from './texto.js';
+import { eventEditor, example, exportEvent, importEvent, listEvents } from './eventos.js?v=texto1';
+import { Room } from './motor.js?v=4';
 import { collect, newConnection, pack, randomId, randomPin, unpack } from './enlace.js?v=2';
 
 const get = selector => document.querySelector(selector);
@@ -106,7 +108,7 @@ async function openOrganization() {
     courseKey = undefined;
     courseLoading = true;
     try {
-      const { installCepCourse } = await import('./preparar-curso-cep.js?v=3');
+      const { installCepCourse } = await import('./preparar-curso-cep.js?v=4');
       preferred = await installCepCourse(key);
     } catch {
       loadError = 'No se pudo cargar el curso del CEP. Abre de nuevo el enlace de Organización del manual.';
@@ -192,15 +194,18 @@ function showSetup(preferred) {
       node('p', { class: 'muted tiny' }, 'Los eventos se guardan en este navegador. Descarga el archivo para compartirlos.')),
     node('div', { class: 'box stack' }, node('h3', {}, 'Partida'),
       labelled('Selecciona la ronda', picker), summary, labelled('Tiempo para responder', time), submit));
+  const updateTime = () => { time.disabled = picker.value === 'text'; };
+  picker.addEventListener('change',updateTime);
   function update() {
     const event = chosen();
     remember('esmeeting-quiz-evento-seleccionado', event.id);
     picker.replaceChildren(...event.quizzes.map((deck, i) => node('option', { value: i }, deck.title + ' (' + deck.questions.length + ')')));
-    picker.disabled = !event.quizzes.length;
+    picker.append(node('option',{value:'text'},'Solo actividades de texto'));
+    updateTime();
     edit.disabled = exportButton.disabled = event.id === example.id;
-    summary.textContent = event.quizzes.length ? '' : 'Añade una ronda con preguntas en Editar evento.';
+    summary.textContent = 'Puedes abrir la sala para recoger preguntas o trabajar un caso por escrito.';
     summary.hidden = Boolean(event.quizzes.length);
-    submit.disabled = !event.quizzes.length;
+    submit.disabled = false;
   }
   update();
   eventChoice.addEventListener('change', update);
@@ -228,7 +233,8 @@ function showSetup(preferred) {
     }
     notify();
     const source = chosen();
-    room = Room.create({ id: randomId(), pin: randomPin(), deck: source.quizzes[Number(picker.value)],
+    room = Room.create({ id: randomId(), pin: randomPin(), deck: picker.value === 'text' ? {title:'Solo actividades de texto',questions:[]} : source.quizzes[Number(picker.value)],
+      textActivities: source.textActivities ?? [],
       duration: time.value, eventTitle: source.title });
     mode = 'host';
     broadcast(true);
@@ -271,6 +277,7 @@ function closeRoom() {
     setTimeout(() => peer.connection.close(), 120);
   }
   peers.clear();
+  activities.closeProjection();
   room = null;
   remember(storedKey, null);
   mode = 'setup';
@@ -374,7 +381,7 @@ function setPair(title, content) {
 
 function setupPeer(link) {
   link.channel.onmessage = event => {
-    const value = packet(event.data, 3000);
+    const value = packet(event.data, 10000);
     if (!value || !room) return;
     const fail = err => send(link.channel, { kind: 'notice', text: err.message });
     if (!link.team && value.kind === 'join') {
@@ -391,6 +398,11 @@ function setupPeer(link) {
         if (pair.open) pair.close();
         broadcast(true);
       } catch (error) { fail(error); }
+    } else if (link.team && value.kind === 'text' && peers.get(link.team) === link) {
+      try {
+        if (receiveText(room.data,link.team,value)) room.touch();
+        broadcast();
+      } catch (err) { send(link.channel,{kind:'text-error',text:err.message}); }
     } else if (link.team && value.kind === 'vote' && peers.get(link.team) === link) {
       try {
         const previousPhase = room.data.phase;
@@ -525,7 +537,7 @@ async function join(event) {
     const identity = identityFor(roomId);
     const id = identity?.name === name ? identity.id : randomId();
     const connection = newConnection();
-    player = { connection, id, pin, name };
+    player = { connection, id, pin, name, roomId };
     const current = player;
     connection.ondatachannel = event => {
       if (event.channel.label !== 'esmeeting-quiz') return event.channel.close();
@@ -543,11 +555,16 @@ async function join(event) {
         } else if (data.kind === 'state' && data.state?.pin === pin) {
           const previous = latest;
           latest = data.state;
+          activities.acknowledge(latest);
           playerOffset = latest.now - Date.now();
           notify();
           if (!previous || latest.updated !== previous.updated || latest.connected !== previous.connected) {
             renderPlayer(!previous || previous.phase !== latest.phase || previous.number !== latest.number);
           }
+        } else if (data.kind === 'text-error') {
+          activities.failed(latest);
+          renderPlayer(false);
+          notify(data.text);
         } else if (data.kind === 'notice') {
           notify(data.text);
         } else if (data.kind === 'closed') {
@@ -642,14 +659,16 @@ function optionsFor(state) {
   }));
 }
 function download(rows) {
+  downloadTable([['Puesto', 'Participante', 'Aciertos'], ...rows.map(row => [row.rank, row.nick, row.score])],'esmeeting-quiz-resultados.csv');
+}
+function downloadTable(table,filename) {
   const cell = value => {
     const raw = String(value);
     return '"' + (/^\s*[=+@-]/.test(raw) ? "'" + raw : raw).replaceAll('"', '""') + '"';
   };
-  const table = [['Puesto', 'Participante', 'Aciertos'], ...rows.map(row => [row.rank, row.nick, row.score])];
   const content = '\ufeff' + table.map(line => line.map(cell).join(';')).join('\r\n');
   const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
-  const a = node('a', { href: url, download: 'esmeeting-quiz-resultados.csv' });
+  const a = node('a', { href: url, download: filename });
   document.body.append(a);
   a.click();
   a.remove();
@@ -672,7 +691,12 @@ function scoreboard(state, host) {
   return node('div', { class: 'stage compact' }, node('div', { class: 'box dark stack' }, header(title), podium),
     node('div', { class: 'box' }, rows), controls);
 }
+const activities = activityUI({node,button,header,status,labelled,notify,saved,remember,downloadTable,broadcast,
+  getRoom:()=>room,connect:startPair,dialog:{show:setPair,close:()=>pair.close()},
+  mobile:()=>player, transmit:packet=>send(player?.channel,packet)});
+
 function playView(state, host) {
+  if (state.phase === 'activity') return host ? activities.hostView(state) : activities.playerView(state);
   if (state.phase === 'lobby') {
     if (!host) return node('div', { class: 'box dark compact stack' }, header('Ya estás en la partida'), status(state.eventTitle), status(state.title), status(state.nick));
     const start = button('Empezar', () => action('start'), 'primary', { id: 'start' });
@@ -682,7 +706,7 @@ function playView(state, host) {
         button('Añadir participante', startPair, 'primary', { id: 'link-team' })),
       node('div', { class: 'box stack' }, node('h3', {}, state.connected + (state.connected === 1 ? ' participante conectado' : ' participantes conectados')),
         state.roster.length ? node('ul', { class: 'roster' }, state.roster.map(row => node('li', {}, row.nick + (row.connected ? '' : ' (sin conexión)')))) : status('Aún no hay participantes.'),
-        node('div', { class: 'row side-action' }, start, button('Cerrar sala', closeRoom, 'outline'))));
+        node('div', { class: 'row side-action' }, state.total ? start : null, button('Cerrar sala', closeRoom, 'outline'))));
   }
   if (state.phase === 'scores' || state.phase === 'finished') return scoreboard(state, host);
   const buttons = optionsFor(state);
@@ -714,12 +738,20 @@ function playView(state, host) {
 }
 function renderHost(focus) {
   timer = null;
-  focusView(playView(room.view(null, active()), true), focus);
+  const state = room.view(null, active());
+  activities.paintProjection(state);
+  const view = playView(state,true);
+  if (['lobby','scores','reveal','finished'].includes(state.phase)) {
+    focusView(node('div',{class:'stack'},view,activities.controls()),focus);
+  } else focusView(view,focus);
   updateClock();
 }
 function renderPlayer(focus) {
   timer = null;
+  const field=document.activeElement;
+  const selection=field?.id === 'own-contribution' ? [field.selectionStart,field.selectionEnd] : null;
   focusView(playView(latest, false), focus);
+  if (selection && !focus) document.getElementById('own-contribution')?.setSelectionRange(...selection);
   updateClock();
 }
 

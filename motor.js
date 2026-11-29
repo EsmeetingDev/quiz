@@ -1,3 +1,5 @@
+import { textView } from './texto.js';
+
 function ensure(condition, message) {
   if (!condition) throw new Error(message);
 }
@@ -5,8 +7,8 @@ function ensure(condition, message) {
 export class Room {
   constructor(state) { this.data = state; }
 
-  static create({ id, pin, deck, duration, eventTitle }) {
-    return new Room({ id, pin, deck, duration, eventTitle, phase: 'lobby', index: -1, deadline: null, teams: {}, votes: {},
+  static create({ id, pin, deck, duration, eventTitle, textActivities = [] }) {
+    return new Room({ id, pin, deck, duration, eventTitle, textActivities, phase: 'lobby', index: -1, deadline: null, teams: {}, votes: {},
       updated: 0, expires: Date.now() + 6 * 3600_000 });
   }
 
@@ -32,6 +34,7 @@ export class Room {
 
   start() {
     const d = this.data;
+    ensure(!d.currentText, 'Cierra primero la actividad.');
     const next = d.index + 1;
     ensure((d.phase === 'lobby' || d.phase === 'scores') && next < d.deck.questions.length, 'No hay otra pregunta disponible.');
     ensure(Object.keys(d.teams).length, 'Añade al menos una persona.');
@@ -46,6 +49,7 @@ export class Room {
 
   vote(id, number, option) {
     const d = this.data;
+    ensure(!d.currentText, 'Hay una actividad de texto en curso.');
     ensure(d.teams[id], 'Vuelve a conectar tu móvil.');
     ensure(number === d.index + 1, 'Esa pregunta ya se cerró.');
     if (d.votes[id] !== undefined) {
@@ -61,7 +65,7 @@ export class Room {
 
   reveal() {
     const d = this.data;
-    ensure(d.phase === 'question', 'Las respuestas ya están cerradas.');
+    ensure(!d.currentText && d.phase === 'question', 'Las respuestas ya están cerradas.');
     const correct = d.deck.questions[d.index].correct;
     for (const [id, option] of Object.entries(d.votes)) {
       if (option === correct) d.teams[id].score += 1;
@@ -71,13 +75,17 @@ export class Room {
   }
 
   showScores() {
-    ensure(this.data.phase === 'reveal', 'Muestra antes la explicación.');
+    ensure(!this.data.currentText && this.data.phase === 'reveal', 'Muestra antes la explicación.');
     this.data.phase = this.data.index + 1 === this.data.deck.questions.length ? 'finished' : 'scores';
     this.touch();
   }
 
   view(id, active) {
     const d = this.data;
+    if (d.currentText) return {
+      phase: 'activity', pin: d.pin, now: Date.now(), updated: d.updated, number: d.index + 1,
+      count: Object.keys(d.teams).length, connected: active.size, activity: textView(d,id)
+    };
     const q = d.deck.questions[d.index];
     const isAnswer = d.phase === 'question' || d.phase === 'reveal';
     const rows = Object.entries(d.teams).sort((a, b) => b[1].score - a[1].score);
