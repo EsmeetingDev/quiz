@@ -6,6 +6,32 @@ import { beginActivity, currentActivity, receiveText, chooseText, endActivity, r
 import { demo } from '../catalogo.js';
 
 const plan={id:'caso',kind:'written',title:'Caso de sala',prompt:'¿Qué dato comprobarías?'};
+test('Dos rondas conservan la misma sala y rechazan un voto retrasado de la primera', () => {
+  const nextDeck = { ...demo, title: 'Repaso' };
+  const room = Room.create({id:'ensayo',pin:'000009',deck:demo,nextDeck,duration:'0'});
+  const player = '1'.padStart(24, '0');
+  room.join('000009', player, 'Docente');
+  assert.throws(() => room.prepareNextRound());
+  for (const [index, question] of demo.questions.entries()) {
+    room.start();
+    room.vote(player, index + 1, question.correct, 1);
+    room.reveal();
+    room.showScores();
+  }
+  assert.equal(room.data.teams[player].score, demo.questions.length);
+  const restored = new Room(JSON.parse(JSON.stringify(room.data)));
+  restored.prepareNextRound();
+  const lobby = restored.view(player, new Set([player]));
+  assert.equal(lobby.pin, '000009');
+  assert.equal(lobby.nick, 'Docente');
+  assert.equal(lobby.title, 'Repaso');
+  assert.equal(lobby.round, 2);
+  assert.equal(restored.data.teams[player].score, 0);
+  restored.start();
+  assert.throws(() => restored.vote(player, 1, demo.questions[0].correct, 1));
+  restored.vote(player, 1, demo.questions[0].correct, 2);
+  assert.equal(restored.view(player, new Set([player])).chosen, demo.questions[0].correct);
+});
 function fixture() {
   const room=Room.create({id:'ensayo',pin:'000009',deck:demo,duration:'0',eventTitle:'Ensayo'});
   const people=Array.from({length:9},(_,i)=>String(i+1).padStart(24,'0'));

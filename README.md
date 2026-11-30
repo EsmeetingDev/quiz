@@ -2,11 +2,15 @@
 
 El ponente lleva la partida desde [Organización](https://esmeetingdev.github.io/quiz/#organizar). Cada participante responde desde su móvil. Para cargar el curso del CEP, el ponente abre el enlace privado de su manual.
 
-1. Conecta el ordenador y los móviles a la misma Wi-Fi. Elige el evento, la ronda y el tiempo. Pulsa **Abrir sala**.
-2. Pulsa **Añadir participante**. Una persona escanea esa invitación con el móvil, escribe el PIN de la pantalla y su nombre, y pulsa **Conectar mi móvil**.
+1. Conecta el ordenador y los móviles a la misma Wi-Fi. Elige el evento, la primera ronda y el tiempo. Si quieres jugar otra ronda con el mismo grupo, selecciónala antes de pulsar **Abrir sala**.
+2. Pulsa **Añadir participante**. Una persona escanea esa invitación con el móvil, escribe su nombre o alias y pulsa **Continuar**. La invitación ya lleva el PIN.
 3. El móvil muestra otro QR. Pulsa **Escanear QR del móvil** en el ordenador y léelo con la webcam. Cuando aparezca el nombre, repite con la siguiente persona.
 4. Pulsa **Empezar**. Cada persona envía una respuesta por pregunta. Un acierto vale un punto. Al cerrar la pregunta puedes comentar la explicación y mostrar la clasificación.
 5. Si se interrumpe la conexión, pulsa **Vincular de nuevo**. La persona utiliza el mismo móvil, navegador y nombre.
+
+Si has elegido dos rondas, al terminar la primera puedes descargar los resultados y pulsar **Preparar segunda ronda**. Pide a los participantes que dejen abierta su pestaña. Pulsa **Empezar** cuando llegue el repaso. Se conserva la sala y los puntos vuelven a cero.
+
+En el día 2 del curso MICE, elige **Día 2 | Antonio | Diagnóstico al empezar** y **Día 2 | Antonio | Repaso al terminar**. Usa **Tiempo de cada pregunta** para aplicar los 20 segundos del banco. El QR fijo del PowerPoint abre la web, desde la que se puede escanear la invitación de la sala.
 
 La conexión directa usa WebRTC. La Wi-Fi debe permitir la comunicación entre dispositivos. Si aísla los móviles, utiliza [Pantalla única](https://esmeetingdev.github.io/quiz/aula.html): el ponente registra cada respuesta en una sola pantalla. Un evento editado queda en ese navegador. **Descargar evento** guarda una copia para compartir.
 

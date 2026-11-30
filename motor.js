@@ -7,8 +7,8 @@ function ensure(condition, message) {
 export class Room {
   constructor(state) { this.data = state; }
 
-  static create({ id, pin, deck, duration, eventTitle, textActivities = [] }) {
-    return new Room({ id, pin, deck, duration, eventTitle, textActivities, phase: 'lobby', index: -1, deadline: null, teams: {}, votes: {},
+  static create({ id, pin, deck, nextDeck, duration, eventTitle, textActivities = [] }) {
+    return new Room({ id, pin, deck, nextDeck, round: 1, duration, eventTitle, textActivities, phase: 'lobby', index: -1, deadline: null, teams: {}, votes: {},
       updated: 0, expires: Date.now() + 6 * 3600_000 });
   }
 
@@ -47,11 +47,11 @@ export class Room {
     this.touch();
   }
 
-  vote(id, number, option) {
+  vote(id, number, option, round = 1) {
     const d = this.data;
     ensure(!d.currentText, 'Hay una actividad de texto en curso.');
     ensure(d.teams[id], 'Vuelve a conectar tu móvil.');
-    ensure(number === d.index + 1, 'Esa pregunta ya se cerró.');
+    ensure(round === (d.round ?? 1) && number === d.index + 1, 'Esa pregunta ya se cerró.');
     if (d.votes[id] !== undefined) {
       ensure(d.votes[id] === option, 'Ya has respondido.');
       return;
@@ -80,6 +80,21 @@ export class Room {
     this.touch();
   }
 
+  prepareNextRound() {
+    const d = this.data;
+    ensure(!d.currentText && d.phase === 'finished' && d.nextDeck, 'Termina la primera ronda antes de preparar la siguiente.');
+    d.deck = d.nextDeck;
+    d.nextDeck = undefined;
+    d.round = (d.round ?? 1) + 1;
+    d.phase = 'lobby';
+    d.index = -1;
+    d.started = null;
+    d.deadline = null;
+    d.votes = {};
+    for (const team of Object.values(d.teams)) team.score = 0;
+    this.touch();
+  }
+
   view(id, active) {
     const d = this.data;
     if (d.currentText) return {
@@ -95,6 +110,7 @@ export class Room {
     } : undefined;
     return {
       phase: d.phase, pin: d.pin, title: d.deck.title, eventTitle: d.eventTitle ?? d.deck.title, now: Date.now(), updated: d.updated,
+      round: d.round ?? 1, nextTitle: d.nextDeck?.title,
       number: d.index + 1, total: d.deck.questions.length, started: d.started, deadline: d.phase === 'question' ? d.deadline : null,
       count: rows.length, connected: active.size, answered: Object.keys(d.votes).length,
       roster: id === null && d.phase === 'lobby' ? rows.map(([token, team]) => ({ nick: team.nick, connected: active.has(token) })) : undefined,

@@ -1,7 +1,7 @@
 import { activityUI } from './actividad-ui.js';
 import { receiveText } from './texto.js';
 import { eventEditor, example, exportEvent, importEvent, listEvents } from './eventos.js?v=texto1';
-import { Room } from './motor.js?v=4';
+import { Room } from './motor.js?v=5';
 import { collect, newConnection, pack, randomId, randomPin, unpack } from './enlace.js?v=2';
 
 const get = selector => document.querySelector(selector);
@@ -11,7 +11,6 @@ const problem = get('#problem');
 const organizer = get('#organizer');
 const pair = get('#pair');
 const joinForm = get('#join');
-const routePin = get('#pin');
 const choices = ['A', 'B', 'C', 'D'];
 const storedKey = 'esmeeting-quiz-directo-organizacion';
 const mobileKey = 'esmeeting-quiz-directo-equipo';
@@ -166,6 +165,7 @@ function showSetup(preferred) {
   const selected = preferred ?? saved('esmeeting-quiz-evento-seleccionado');
   eventChoice.value = catalog.some(event => event.id === selected) ? selected : catalog.at(1)?.id ?? example.id;
   const picker = node('select', { id: 'quiz-picker' });
+  const nextPicker = node('select', { id: 'next-quiz-picker' });
   const file = node('input', { type: 'file', id: 'question-file', accept: '.json,application/json' });
   const time = node('select', { id: 'clock-picker' },
     node('option', { value: '0' }, 'Sin límite'),
@@ -193,14 +193,24 @@ function showSetup(preferred) {
       labelled('Importar evento (JSON)', file),
       node('p', { class: 'muted tiny' }, 'Los eventos se guardan en este navegador. Descarga el archivo para compartirlos.')),
     node('div', { class: 'box stack' }, node('h3', {}, 'Partida'),
-      labelled('Selecciona la ronda', picker), summary, labelled('Tiempo para responder', time), submit));
-  const updateTime = () => { time.disabled = picker.value === 'text'; };
+      labelled('Primera ronda', picker), labelled('Segunda ronda en la misma sala (opcional)', nextPicker),
+      summary, labelled('Tiempo para responder', time), submit));
+  const updateTime = () => {
+    const previous = nextPicker.value;
+    const textOnly = picker.value === 'text';
+    time.disabled = nextPicker.disabled = textOnly;
+    nextPicker.replaceChildren(node('option', { value: '' }, 'Sin segunda ronda'),
+      ...chosen().quizzes.flatMap((deck, i) => String(i) === picker.value
+        ? [] : [node('option', { value: i }, deck.title)]));
+    if (!textOnly && [...nextPicker.options].some(option => option.value === previous)) nextPicker.value = previous;
+  };
   picker.addEventListener('change',updateTime);
   function update() {
     const event = chosen();
     remember('esmeeting-quiz-evento-seleccionado', event.id);
     picker.replaceChildren(...event.quizzes.map((deck, i) => node('option', { value: i }, deck.title + ' (' + deck.questions.length + ')')));
     picker.append(node('option',{value:'text'},'Solo actividades de texto'));
+    nextPicker.replaceChildren();
     updateTime();
     edit.disabled = exportButton.disabled = event.id === example.id;
     summary.textContent = 'Puedes abrir la sala para recoger preguntas o trabajar un caso por escrito.';
@@ -234,6 +244,7 @@ function showSetup(preferred) {
     notify();
     const source = chosen();
     room = Room.create({ id: randomId(), pin: randomPin(), deck: picker.value === 'text' ? {title:'Solo actividades de texto',questions:[]} : source.quizzes[Number(picker.value)],
+      nextDeck: nextPicker.disabled || nextPicker.value === '' ? undefined : source.quizzes[Number(nextPicker.value)],
       textActivities: source.textActivities ?? [],
       duration: time.value, eventTitle: source.title });
     mode = 'host';
@@ -406,7 +417,7 @@ function setupPeer(link) {
     } else if (link.team && value.kind === 'vote' && peers.get(link.team) === link) {
       try {
         const previousPhase = room.data.phase;
-        room.vote(link.team, value.number, value.option);
+        room.vote(link.team, value.number, value.option, value.round);
         broadcast(previousPhase !== room.data.phase);
       } catch (error) { fail(error); }
     }
@@ -440,6 +451,7 @@ async function startPair() {
     const code = await pack(description, link.id, room.data.pin, room.data.id);
     if (pending !== link || before !== room) return;
     const invitation = new URL('./', location.href);
+    invitation.searchParams.set('v', '7');
     invitation.hash = 'equipo=' + code;
     const clipboard = node('p', { class: 'muted route-status', role: 'status' });
     const answer = node('textarea', { id: 'answer-input', rows: 2, maxlength: 2048, placeholder: 'Código del móvil' });
@@ -474,7 +486,7 @@ async function startPair() {
     const read = button('Escanear QR del móvil', () => scanIn(video, accept,
       text => { feedback.textContent = text; }, 'user'), 'primary', { id: 'scan-return' });
     setPair('Añadir participante', node('div', { class: 'pair-grid' },
-      node('div', { class: 'stack' }, node('h3', {}, '1. Muestra la invitación a una persona'), status('La persona escanea la invitación y escribe el PIN y su nombre.'),
+      node('div', { class: 'stack' }, node('h3', {}, '1. Muestra la invitación a una persona'), status('La persona escanea la invitación, escribe su nombre o alias y pulsa Continuar.'),
         getQr(invitation.href, 'QR de invitación para una persona'), node('a', { id: 'invitation-link', href: invitation.href, class: 'action-link outline', target: '_blank', rel: 'noopener noreferrer' }, 'Abrir invitación'),
         button('Copiar enlace', () => copy(invitation.href, clipboard), 'outline'), clipboard),
       node('div', { class: 'stack' }, node('h3', {}, '2. Escanea el QR de su móvil'), read, video,
@@ -497,10 +509,10 @@ async function acceptInvite(code) {
     invite = decoded;
     const previous = identityFor(invite.room);
     get('#team').value = previous?.name ?? '';
-    get('#intro').textContent = 'Escribe el PIN de la pantalla y el nombre que usarás para responder.';
+    get('#intro').textContent = 'Escribe tu nombre o alias y pulsa Continuar.';
     joinForm.hidden = false;
     get('#join-options').hidden = true;
-    routePin.focus();
+    get('#team').focus();
   } catch (error) { if (generation === inviteGeneration) notify(error.message); }
 }
 function invitationOptions() {
@@ -526,12 +538,7 @@ async function join(event) {
   submit.disabled = true;
   notify();
   try {
-    const pin = routePin.value;
-    if (invite.pin && pin !== invite.pin) {
-      notify('El PIN no coincide con esta invitación.');
-      routePin.select();
-      return;
-    }
+    const pin = invite.pin;
     const name = get('#team').value.trim();
     const roomId = invite.room;
     const identity = identityFor(roomId);
@@ -686,10 +693,12 @@ function scoreboard(state, host) {
       node('strong', {}, score.nick), node('span', { class: 'points' }, score.score + ' pt'))));
   const controls = host && node('div', { class: 'row quiz-actions' },
     finish ? button('Descargar resultados', () => download(state.scores)) : button('Siguiente pregunta', () => action('start')),
+    finish && state.nextTitle && button('Preparar segunda ronda', () => action('prepareNextRound')),
     button('Vincular de nuevo', startPair, 'outline', { id: 'reconnect' }),
     finish && button('Cerrar partida', closeRoom, 'outline'));
   return node('div', { class: 'stage compact' }, node('div', { class: 'box dark stack' }, header(title), podium),
-    node('div', { class: 'box' }, rows), controls);
+    node('div', { class: 'box' }, rows), controls,
+    !host && finish && state.nextTitle && status('Deja esta pestaña abierta. El ponente iniciará la siguiente ronda.'));
 }
 const activities = activityUI({node,button,header,status,labelled,notify,saved,remember,downloadTable,broadcast,
   getRoom:()=>room,connect:startPair,dialog:{show:setPair,close:()=>pair.close()},
@@ -714,11 +723,12 @@ function playView(state, host) {
     buttons.addEventListener('click', event => {
       const target = event.target.closest('[data-vote]');
       if (!target || target.disabled) return;
-      if (send(player?.channel, { kind: 'vote', number: state.number, option: Number(target.dataset.vote) })) {
+      if (send(player?.channel, { kind: 'vote', round: state.round ?? 1, number: state.number, option: Number(target.dataset.vote) })) {
         const group = [...buttons.querySelectorAll('[data-vote]')];
         group.forEach(item => { item.disabled = true; });
         setTimeout(() => {
-          if (latest?.number === state.number && latest.chosen === null && latest.phase === 'question') {
+          if (latest && (latest.round ?? 1) === (state.round ?? 1) && latest.number === state.number &&
+              latest.chosen === null && latest.phase === 'question') {
             group.forEach(item => { item.disabled = false; });
           }
         }, 1800);
