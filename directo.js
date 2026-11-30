@@ -107,7 +107,7 @@ async function openOrganization() {
     courseKey = undefined;
     courseLoading = true;
     try {
-      const { installCepCourse } = await import('./preparar-curso-cep.js?v=6');
+      const { installCepCourse } = await import('./preparar-curso-cep.js?v=7');
       preferred = await installCepCourse(key);
     } catch {
       loadError = 'No se pudo cargar el curso del CEP. Abre de nuevo el enlace de Organización del manual.';

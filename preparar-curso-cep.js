@@ -68,7 +68,7 @@ function updateExtraRounds(id, official) {
 export async function installCepCourse(secret) {
   if (!/^[A-Za-z0-9_-]{43}$/.test(secret)) throw new Error('Enlace privado incompleto.');
 
-  const { default: bank } = await import('./curso-cep-cifrado.js?v=dia-3-nuria');
+  const { default: bank } = await import('./curso-cep-cifrado.js?v=dia-3-nuria-2');
   const key = await crypto.subtle.importKey('raw', decodeBase64Url(secret), 'AES-GCM', false, ['decrypt']);
   const clear = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: decodeBase64Url(bank.nonce) }, key, decodeBase64Url(bank.data));
   const event = normalizeEvent(JSON.parse(new TextDecoder().decode(clear)));
